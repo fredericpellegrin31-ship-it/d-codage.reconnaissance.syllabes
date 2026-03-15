@@ -24,7 +24,7 @@
             margin: 0 auto;
         }
 
-        .bars {
+        .bars-bg {
             position: absolute;
             top: 0;
             left: 0;
@@ -40,7 +40,33 @@
             z-index: 10;
             border-radius: 50%;
             border: 4px solid #4a5568;
-            transition: opacity 0.5s ease;
+        }
+
+        .bars-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            border-radius: 50%;
+            border: 4px solid #4a5568;
+            display: flex;
+            justify-content: space-evenly;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .bar {
+            width: 10px;
+            height: 100%;
+            background-color: #4a5568;
+            transition: transform 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55), opacity 0.6s ease;
+        }
+
+        .bar.removed {
+            transform: translateY(-100%);
+            opacity: 0;
         }
 
         .shark-emoji {
@@ -86,7 +112,7 @@
         <h1 class="text-4xl md:text-5xl text-blue-600 font-kids mb-6">Libère le Requin !</h1>
         
         <div class="shark-container mb-6 bg-blue-50 rounded-full border-4 border-blue-200 shadow-inner">
-            <div class="bars"></div>
+            <div class="bars-bg"></div>
             <span class="shark-emoji">🦈</span>
         </div>
 
@@ -113,7 +139,7 @@
         </div>
 
         <div class="shark-container mb-6 bg-blue-100 rounded-full border-4 border-blue-300">
-            <div id="cage-bars" class="bars"></div>
+            <div id="cage-bars" class="bars-container"></div>
             <span class="shark-emoji">🦈</span>
         </div>
 
@@ -178,11 +204,53 @@
             speechSynthesis.onvoiceschanged = initVoices;
         }
 
+        // --- NOUVEAU : Fonction de mapping phonétique pour le TTS ---
+        function getSpokenWord(word) {
+            // Dictionnaire pour tromper la synthèse vocale et la forcer 
+            // à prononcer le bon "son" en utilisant des mots français existants.
+            const dict = {
+                // Sons complexes (Niveau 2)
+                'oi': 'oie', 
+                'eau': 'au', 
+                'on': 'ont', 
+                'in': 'hein', 
+                'an': 'en', 
+                'ou': 'hou',
+                'loi': 'loi', // déjà un mot mais au cas où
+                'moi': 'moi', 
+                'fau': 'faux',
+                
+                // Syllabes complexes (Niveau 2)
+                'bra': 'bras', 
+                'cri': 'crie', 
+                'flu': 'flux', 
+                'pla': 'plat', 
+                'tro': 'trop',
+                'cha': 'chat', 
+                'cho': 'chaud', 
+                'chu': 'chue', 
+                'pou': 'poux',
+                
+                // Syllabes simples (Niveau 1) - Évite l'épellation des lettres
+                'ma': 'ma', 'me': 'me', 'mi': 'mie', 'mo': 'mot', 'mu': 'mue',
+                'pa': 'pas', 'pe': 'peu', 'pi': 'pie', 'po': 'pot', 'pu': 'pue',
+                'la': 'la', 'le': 'le', 'li': 'lit', 'lo': 'l\'eau', 'lu': 'lue',
+                'sa': 'ça', 'se': 'ce', 'si': 'scie', 'so': 'saut', 'su': 'sue',
+                'ta': 'ta', 'te': 'te', 'ti': 'ti', 'to': 'tôt', 'tu': 'tu',
+                'ra': 'rat', 're': 're', 'ri': 'rit', 'ro': 'rôt', 'ru': 'rue'
+            };
+            
+            // On récupère le mot "phonétique" dans le dictionnaire, ou on garde le mot d'origine s'il n'y est pas (ex: niveau 3)
+            // On ajoute un point "." à la fin : cela force la voix à utiliser une intonation descendante naturelle !
+            return (dict[word] || word) + "."; 
+        }
+
         function startGame(level) {
             currentLevel = level;
             currentQuestion = 0;
             score = 0;
             generateQuestions();
+            initBars();
             updateUI();
             document.getElementById('home-screen').classList.add('hidden');
             document.getElementById('game-screen').classList.remove('hidden');
@@ -197,6 +265,32 @@
             document.getElementById('game-screen').classList.add('hidden');
             document.getElementById('result-screen').classList.add('hidden');
             document.getElementById('fireworks-container').innerHTML = '';
+        }
+
+        function initBars() {
+            const barsContainer = document.getElementById('cage-bars');
+            barsContainer.innerHTML = '';
+            for(let i=0; i<5; i++) {
+                const bar = document.createElement('div');
+                bar.className = 'bar';
+                bar.id = `bar-${i}`;
+                barsContainer.appendChild(bar);
+            }
+        }
+
+        function updateBars() {
+            // Un barreau en moins toutes les 2 bonnes réponses (score divisé par 2)
+            const barsRemoved = Math.floor(score / 2);
+            for(let i=0; i<5; i++) {
+                const bar = document.getElementById(`bar-${i}`);
+                if (bar) {
+                    if (i >= 5 - barsRemoved) {
+                        bar.classList.add('removed');
+                    } else {
+                        bar.classList.remove('removed');
+                    }
+                }
+            }
         }
 
         function generateQuestions() {
@@ -234,17 +328,16 @@
             document.getElementById('progress-text').innerText = `Question ${currentQuestion + 1} / 10`;
             document.getElementById('score-text').innerText = `Score : ${score}`;
             
-            const bars = document.getElementById('cage-bars');
-            bars.style.opacity = 1 - (score / 10);
+            updateBars();
 
             const grid = document.getElementById('options-grid');
             grid.innerHTML = '';
             
-            questions[currentQuestion].options.forEach(opt => {
+            questions[currentQuestion].options.forEach((opt, index) => {
                 const btn = document.createElement('button');
-                btn.className = "option-btn bg-white border-4 border-blue-400 p-6 rounded-2xl text-3xl font-bold text-blue-700 shadow-md hover:bg-blue-50 hover:border-blue-600";
-                btn.innerText = opt;
-                btn.onclick = () => checkAnswer(opt);
+                btn.className = "option-btn bg-white border-4 border-blue-400 p-6 rounded-2xl text-3xl font-bold text-blue-700 shadow-md hover:bg-blue-50 hover:border-blue-600 transition-colors duration-300";
+                btn.innerText = opt; // L'enfant voit toujours la bonne orthographe sur le bouton
+                btn.onclick = () => checkAnswer(opt, index);
                 grid.appendChild(btn);
             });
         }
@@ -253,8 +346,11 @@
             // Annuler toute lecture en cours
             synth.cancel();
             
-            const word = questions[currentQuestion].word;
-            const msg = new SpeechSynthesisUtterance(word);
+            // On récupère le mot d'origine, puis on utilise notre fonction pour obtenir la version "lisible"
+            const rawWord = questions[currentQuestion].word;
+            const spokenWord = getSpokenWord(rawWord);
+            
+            const msg = new SpeechSynthesisUtterance(spokenWord);
             msg.lang = 'fr-FR';
             msg.rate = 0.7; // Légèrement plus lent pour le CP
             msg.pitch = 1.1; // Voix un peu plus enfantine
@@ -267,14 +363,35 @@
             synth.speak(msg);
         }
 
-        function checkAnswer(selected) {
+        function checkAnswer(selected, index) {
             const correct = questions[currentQuestion].word;
+            const buttons = document.getElementById('options-grid').children;
+            
+            // Désactiver tous les boutons pour empêcher plusieurs clics
+            for(let btn of buttons) {
+                btn.disabled = true;
+                btn.classList.add('cursor-not-allowed');
+            }
+
             if(selected === correct) {
                 score++;
+                // Bouton cliqué devient vert
+                buttons[index].className = "option-btn bg-green-500 border-4 border-green-600 p-6 rounded-2xl text-3xl font-bold text-white shadow-md transform scale-105 transition-all duration-300";
+            } else {
+                // Bouton cliqué devient rouge
+                buttons[index].className = "option-btn bg-red-500 border-4 border-red-600 p-6 rounded-2xl text-3xl font-bold text-white shadow-md transform scale-95 transition-all duration-300";
+                
+                // Montrer la bonne réponse en vert
+                const correctIndex = questions[currentQuestion].options.indexOf(correct);
+                buttons[correctIndex].className = "option-btn bg-green-500 border-4 border-green-600 p-6 rounded-2xl text-3xl font-bold text-white shadow-md animate-pulse transition-all duration-300";
             }
+
+            document.getElementById('score-text').innerText = `Score : ${score}`;
+            updateBars();
+
             currentQuestion++;
-            // Petit délai avant la question suivante pour laisser l'enfant voir son choix
-            setTimeout(nextQuestion, 300);
+            // Petit délai allongé (1.5s) pour que l'enfant comprenne son erreur/succès
+            setTimeout(nextQuestion, 1500);
         }
 
         function showResults() {
