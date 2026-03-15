@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Libère le Requin - Dictée CP</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(180deg, #4da0b0 0%, #d39d38 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .font-kids { font-family: 'Fredoka One', cursive; }
+
+        .shark-container {
+            position: relative;
+            width: 180px;
+            height: 180px;
+            margin: 0 auto;
+        }
+
+        .bars {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(
+                90deg,
+                transparent,
+                transparent 25px,
+                #4a5568 25px,
+                #4a5568 35px
+            );
+            z-index: 10;
+            border-radius: 50%;
+            border: 4px solid #4a5568;
+            transition: opacity 0.5s ease;
+        }
+
+        .shark-emoji {
+            font-size: 80px;
+            display: block;
+            text-align: center;
+            line-height: 180px;
+            animation: swim 3s infinite ease-in-out;
+        }
+
+        @keyframes swim {
+            0%, 100% { transform: translateX(-10px) rotate(-5deg); }
+            50% { transform: translateX(10px) rotate(5deg); }
+        }
+
+        .option-btn {
+            transition: transform 0.2s, background-color 0.2s;
+        }
+
+        .option-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .firework {
+            position: absolute;
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            box-shadow: 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff;
+            animation: fireworks 1s infinite;
+        }
+
+        @keyframes fireworks {
+            0% { transform: translateY(100vh); opacity: 1; }
+            100% { transform: translateY(10vh); opacity: 0; box-shadow: -100px -50px #ff0, 100px -20px #f0f, -50px 80px #0ff, 70px 100px #0f0; }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <!-- Écran d'accueil -->
+    <div id="home-screen" class="max-w-2xl mx-auto bg-white rounded-3xl shadow-2xl p-8 text-center border-8 border-blue-200">
+        <h1 class="text-4xl md:text-5xl text-blue-600 font-kids mb-6">Libère le Requin !</h1>
+        
+        <div class="shark-container mb-6 bg-blue-50 rounded-full border-4 border-blue-200 shadow-inner">
+            <div class="bars"></div>
+            <span class="shark-emoji">🦈</span>
+        </div>
+
+        <div class="mb-8 p-6 bg-blue-50 rounded-2xl border-2 border-dashed border-blue-300">
+            <p class="text-2xl text-blue-900 font-semibold leading-relaxed">
+                Écoute bien la dictée et choisis la bonne réponse. <br>
+                Si tu réussis, les barreaux de la cage s'ouvriront pour libérer le petit requin !
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4">
+            <button onclick="startGame(1)" class="w-full py-4 bg-green-500 hover:bg-green-600 text-white text-2xl font-kids rounded-2xl shadow-lg transition-all">Niveau 1 : Syllabes simples</button>
+            <button onclick="startGame(2)" class="w-full py-4 bg-yellow-500 hover:bg-yellow-600 text-white text-2xl font-kids rounded-2xl shadow-lg transition-all">Niveau 2 : Syllabes complexes</button>
+            <button onclick="startGame(3)" class="w-full py-4 bg-red-500 hover:bg-red-600 text-white text-2xl font-kids rounded-2xl shadow-lg transition-all">Niveau 3 : Les mots</button>
+        </div>
+    </div>
+
+    <!-- Écran de Jeu -->
+    <div id="game-screen" class="hidden max-w-2xl mx-auto bg-white rounded-3xl shadow-2xl p-6 text-center border-8 border-blue-200">
+        <div class="flex justify-between items-center mb-4">
+            <button onclick="showHome()" class="text-blue-500 font-bold hover:underline">← Retour</button>
+            <div class="text-xl font-bold text-orange-500" id="progress-text">Question 1 / 10</div>
+            <div class="text-xl font-bold text-green-500" id="score-text">Score : 0</div>
+        </div>
+
+        <div class="shark-container mb-6 bg-blue-100 rounded-full border-4 border-blue-300">
+            <div id="cage-bars" class="bars"></div>
+            <span class="shark-emoji">🦈</span>
+        </div>
+
+        <div class="mb-8">
+            <button id="speaker-btn" onclick="speakCurrentWord()" class="bg-blue-600 hover:bg-blue-700 text-white p-6 rounded-full shadow-xl transform active:scale-95 transition-all">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                </svg>
+            </button>
+            <p class="mt-2 text-blue-600 font-bold">Clique pour écouter la syllabe</p>
+        </div>
+
+        <div id="options-grid" class="grid grid-cols-2 gap-4">
+            <!-- Les boutons seront générés ici -->
+        </div>
+    </div>
+
+    <!-- Écran de Résultats -->
+    <div id="result-screen" class="hidden max-w-2xl mx-auto bg-white rounded-3xl shadow-2xl p-8 text-center border-8 border-blue-200">
+        <h2 class="text-4xl font-kids text-blue-600 mb-6">RÉSULTAT</h2>
+        
+        <div id="reward-visual" class="text-7xl mb-6"></div>
+
+        <div class="text-3xl mb-8">
+            <span id="final-score" class="font-bold text-orange-500">0</span> / 10 bonnes réponses
+        </div>
+
+        <div id="result-message" class="text-xl mb-8 text-gray-700 font-bold"></div>
+
+        <button onclick="showHome()" class="w-full py-4 bg-blue-600 text-white text-2xl font-kids rounded-2xl shadow-lg hover:bg-blue-700 transition-colors">Rejouer</button>
+        
+        <div id="fireworks-container"></div>
+    </div>
+
+    <script>
+        const levels = {
+            1: {
+                pool: ['ma', 'me', 'mi', 'mo', 'mu', 'pa', 'pe', 'pi', 'po', 'pu', 'la', 'le', 'li', 'lo', 'lu', 'sa', 'se', 'si', 'so', 'su', 'ta', 'te', 'ti', 'to', 'tu', 'ra', 're', 'ri', 'ro', 'ru'],
+                distractors: ['na', 'ne', 'ni', 'no', 'nu', 'da', 'de', 'di', 'do', 'du']
+            },
+            2: {
+                pool: ['bra', 'cri', 'flu', 'pla', 'tro', 'cha', 'cho', 'chu', 'pou', 'moi', 'loi', 'fau', 'eau', 'on', 'in', 'an', 'oi', 'ou'],
+                distractors: ['pra', 'gri', 'clu', 'bla', 'dro', 'ja', 'ge', 'bou', 'moi', 'loi', 'fau', 'au', 'un', 'en', 'am']
+            },
+            3: {
+                pool: ['moto', 'tapis', 'lune', 'vélo', 'papa', 'maman', 'poule', 'chat', 'chien', 'table', 'livre', 'pomme', 'banane', 'route', 'souris'],
+                distractors: ['moti', 'tapi', 'luna', 'valé', 'papi', 'mamou', 'boule', 'chut', 'choen', 'tible', 'lavre', 'pame', 'bunane', 'routi', 'soura']
+            }
+        };
+
+        let currentLevel = 1;
+        let currentQuestion = 0;
+        let score = 0;
+        let questions = [];
+        let synth = window.speechSynthesis;
+
+        // Pré-chargement des voix
+        function initVoices() {
+            synth.getVoices();
+        }
+        if (speechSynthesis.onvoiceschanged !== undefined) {
+            speechSynthesis.onvoiceschanged = initVoices;
+        }
+
+        function startGame(level) {
+            currentLevel = level;
+            currentQuestion = 0;
+            score = 0;
+            generateQuestions();
+            updateUI();
+            document.getElementById('home-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            document.getElementById('result-screen').classList.add('hidden');
+            
+            // Délai pour laisser le temps au navigateur de valider l'interaction utilisateur
+            setTimeout(nextQuestion, 500);
+        }
+
+        function showHome() {
+            document.getElementById('home-screen').classList.remove('hidden');
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('fireworks-container').innerHTML = '';
+        }
+
+        function generateQuestions() {
+            questions = [];
+            const levelData = levels[currentLevel];
+            let pool = [...levelData.pool].sort(() => Math.random() - 0.5);
+            
+            for(let i=0; i<10; i++) {
+                let correct = pool[i % pool.length];
+                let opts = [correct];
+                let others = [...levelData.pool, ...levelData.distractors].filter(v => v !== correct);
+                
+                while(opts.length < 4) {
+                    let rand = others[Math.floor(Math.random() * others.length)];
+                    if(!opts.includes(rand)) opts.push(rand);
+                }
+                
+                questions.push({
+                    word: correct,
+                    options: opts.sort(() => Math.random() - 0.5)
+                });
+            }
+        }
+
+        function nextQuestion() {
+            if(currentQuestion >= 10) {
+                showResults();
+                return;
+            }
+            updateUI();
+            speakCurrentWord();
+        }
+
+        function updateUI() {
+            document.getElementById('progress-text').innerText = `Question ${currentQuestion + 1} / 10`;
+            document.getElementById('score-text').innerText = `Score : ${score}`;
+            
+            const bars = document.getElementById('cage-bars');
+            bars.style.opacity = 1 - (score / 10);
+
+            const grid = document.getElementById('options-grid');
+            grid.innerHTML = '';
+            
+            questions[currentQuestion].options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "option-btn bg-white border-4 border-blue-400 p-6 rounded-2xl text-3xl font-bold text-blue-700 shadow-md hover:bg-blue-50 hover:border-blue-600";
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(opt);
+                grid.appendChild(btn);
+            });
+        }
+
+        function speakCurrentWord() {
+            // Annuler toute lecture en cours
+            synth.cancel();
+            
+            const word = questions[currentQuestion].word;
+            const msg = new SpeechSynthesisUtterance(word);
+            msg.lang = 'fr-FR';
+            msg.rate = 0.7; // Légèrement plus lent pour le CP
+            msg.pitch = 1.1; // Voix un peu plus enfantine
+            
+            // On s'assure qu'une voix française est sélectionnée
+            const voices = synth.getVoices();
+            const frVoice = voices.find(v => v.lang.includes('fr'));
+            if (frVoice) msg.voice = frVoice;
+
+            synth.speak(msg);
+        }
+
+        function checkAnswer(selected) {
+            const correct = questions[currentQuestion].word;
+            if(selected === correct) {
+                score++;
+            }
+            currentQuestion++;
+            // Petit délai avant la question suivante pour laisser l'enfant voir son choix
+            setTimeout(nextQuestion, 300);
+        }
+
+        function showResults() {
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            document.getElementById('final-score').innerText = score;
+
+            const visual = document.getElementById('reward-visual');
+            const message = document.getElementById('result-message');
+            const fwContainer = document.getElementById('fireworks-container');
+
+            if(score <= 4) {
+                visual.innerText = "⭐";
+                message.innerText = "Continue de t'entraîner pour libérer le requin !";
+            } else if(score <= 7) {
+                visual.innerText = "⭐⭐";
+                message.innerText = "Bravo ! Tu as bien aidé le requin !";
+            } else if(score <= 9) {
+                visual.innerText = "⭐⭐⭐";
+                message.innerText = "Super ! Le requin est presque totalement libre !";
+            } else {
+                visual.innerText = "🏆";
+                message.innerText = "CHAMPION ! Le requin est libre, félicitations !";
+                for(let i=0; i<15; i++) {
+                    const fw = document.createElement('div');
+                    fw.className = 'firework';
+                    fw.style.left = Math.random() * 100 + 'vw';
+                    fw.style.top = Math.random() * 50 + 'vh';
+                    fw.style.animationDelay = Math.random() * 2 + 's';
+                    fwContainer.appendChild(fw);
+                }
+            }
+        }
+    </script>
+</body>
+</html>
